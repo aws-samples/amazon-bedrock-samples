@@ -51,11 +51,11 @@ For more information on the fine-grained action and resource permissions in Bedr
 
 ## Contributing
 
-We welcome community contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+We welcome community contributions! Please see [CONTRIBUTING.md](../CONTRIBUTING.md) for guidelines.
 
 ## Security
 
-See [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications) for more information.
+See [CONTRIBUTING](../CONTRIBUTING.md#security-issue-notifications) for more information.
 
 ## License
 
