@@ -13,7 +13,7 @@ Please see [Claude 3](https://www.anthropic.com/news/claude-3-family) for more d
 ## Contents
 
 - [Claude3-Sonnet Multi-Modal input](./Claude3-Sonnet-Multimodal-Example.ipynb) - Example to illustrate the multmodal capabilties of Claude 3-Sonnet.
-- [Claude3-Sonnet Multi-Modal RAG with Langchain](./multi-modal-rag-claud3-sonnet-langchain.ipynb) - Example to illustrate the multmodal capabilties of Claude 3-Sonnet in a RAG workflow in Langchain.
+- [Claude3-Sonnet Multi-Modal RAG with Langchain](./multi-modal-rag-claude3-sonnet-langchain.ipynb) - Example to illustrate the multmodal capabilties of Claude 3-Sonnet in a RAG workflow in Langchain.
 - [Best practices for Claude 3 Vision](./best_practices_for_claude3_bedrock.ipynb) - Best practices for how to improve performance with Claude 3 Vision capabilities.
 
 
