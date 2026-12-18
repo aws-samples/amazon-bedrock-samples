@@ -61,6 +61,8 @@ python api_server.py
 
 Then open http://localhost:8080 in your browser.
 
+> **Local use only.** The server binds to `127.0.0.1`, has no authentication, and must not be exposed to a network.
+
 The web interface provides:
 - **Test Inputs**: Add manually, upload CSV, or load sample inputs
 - **Guardrail Config**: Use default, existing ID, upload JSON, or visual editor with content filters, denied topics, and word filters

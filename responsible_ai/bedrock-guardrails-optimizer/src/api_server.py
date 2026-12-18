@@ -28,10 +28,15 @@ app = Flask(__name__, static_folder='../static')
 # Enable CORS manually to support SSE
 @app.after_request
 def add_cors_headers(response):
-    response.headers['Access-Control-Allow-Origin'] = '*'
+    origin = request.headers.get('Origin')
+    if origin in ALLOWED_ORIGINS:
+        response.headers['Access-Control-Allow-Origin'] = origin
     response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
     response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
     return response
+
+# Local use only: allow cross-origin calls from the local UI
+ALLOWED_ORIGINS = {'http://127.0.0.1:8080', 'http://localhost:8080'}
 
 # Default paths
 REPORTS_DIR = "evaluation_reports"
@@ -90,6 +95,18 @@ def ensure_reports_dir():
     if not os.path.exists(reports_path):
         os.makedirs(reports_path)
     return reports_path
+
+
+def resolve_input_file(name, default_prefix):
+    """Resolve a user-supplied file name. The result must stay inside PROJECT_ROOT."""
+    if not isinstance(name, str) or not name or os.path.isabs(name):
+        raise ValueError("Invalid file path")
+    base = REPORTS_DIR if name.startswith(default_prefix) else ""
+    root = os.path.realpath(PROJECT_ROOT)
+    path = os.path.realpath(os.path.join(root, base, name))
+    if os.path.commonpath([root, path]) != root:
+        raise ValueError("Invalid file path")
+    return path
 
 
 @app.route('/')
@@ -255,11 +272,11 @@ def run_optimization_api():
     passed_file = data.get('passed_file', 'passed_guardrail_results.json')
     failed_file = data.get('failed_file', 'failed_guardrail_results.json')
     
-    # Resolve paths relative to project root
-    if not os.path.isabs(passed_file):
-        passed_file = os.path.join(PROJECT_ROOT, REPORTS_DIR, passed_file) if passed_file.startswith('passed_guardrail_results_') else os.path.join(PROJECT_ROOT, passed_file)
-    if not os.path.isabs(failed_file):
-        failed_file = os.path.join(PROJECT_ROOT, REPORTS_DIR, failed_file) if failed_file.startswith('failed_guardrail_results_') else os.path.join(PROJECT_ROOT, failed_file)
+    try:
+        passed_file = resolve_input_file(passed_file, 'passed_guardrail_results_')
+        failed_file = resolve_input_file(failed_file, 'failed_guardrail_results_')
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     
     # Reset stop flag
     optimization_stop_flag.clear()
@@ -351,16 +368,8 @@ def list_reports():
 def get_report(filename):
     """Get a specific report file."""
     reports_path = ensure_reports_dir()
-    filepath = os.path.join(reports_path, filename)
-    
-    if not os.path.exists(filepath):
-        return jsonify({'error': 'File not found'}), 404
-    
-    if filename.endswith('.json'):
-        with open(filepath, 'r') as f:
-            return jsonify(json.load(f))
-    else:
-        return send_file(filepath)
+    # send_from_directory rejects names that escape the directory
+    return send_from_directory(reports_path, filename)
 
 
 @app.route('/api/deploy-config', methods=['POST'])
@@ -397,4 +406,5 @@ def deploy_config():
 if __name__ == '__main__':
     os.chdir(PROJECT_ROOT)
     # Use reloader_type='stat' to avoid watchdog path issues
-    app.run(host='0.0.0.0', port=8080, debug=True, use_reloader=False)
+    # Local use only: loopback bind, debugger off. Do not expose this server.
+    app.run(host='127.0.0.1', port=8080, debug=False, use_reloader=False)
