@@ -35,7 +35,7 @@ Each cache checkpoint must meet the model's minimum token threshold:
 
 | Model | Threshold |
 |---|---|
-| Claude Sonnet 4.6 | 2,048 tokens |
+| Claude Sonnet 4.6 | 1,024 tokens |
 | Claude Opus 4.6 | 4,096 tokens |
 | Claude Sonnet 4.5 | 1,024 tokens |
 | Claude Opus 4.5 | 4,096 tokens |
