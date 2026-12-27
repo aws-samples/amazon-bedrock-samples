@@ -44,7 +44,7 @@ schema = {
 }
 
 response = bedrock_runtime.converse(
-    modelId="us.anthropic.claude-opus-4-5-20251101-v1:0",
+    modelId="us.anthropic.claude-sonnet-4-6",
     messages=[{"role": "user", "content": [{"text": "Extract: John (john@example.com) needs urgent help"}]}],
     inferenceConfig={"maxTokens": 1024},
     outputConfig={
@@ -69,7 +69,7 @@ print(result)  # {"name": "John", "email": "john@example.com", "priority": "high
 
 ```python
 response = bedrock_runtime.converse(
-    modelId="us.anthropic.claude-opus-4-5-20251101-v1:0",
+    modelId="us.anthropic.claude-sonnet-4-6",
     messages=[{"role": "user", "content": [{"text": "Book a flight to Tokyo for 2 passengers"}]}],
     inferenceConfig={"maxTokens": 1024},
     toolConfig={
@@ -121,7 +121,7 @@ request_body = {
 }
 
 response = bedrock_runtime.invoke_model(
-    modelId="us.anthropic.claude-opus-4-5-20251101-v1:0",
+    modelId="us.anthropic.claude-sonnet-4-6",
     body=json.dumps(request_body)
 )
 ```
@@ -226,7 +226,7 @@ pip install boto3 --upgrade
 ### Amazon Bedrock Setup:
 
 1. Ensure you have an AWS account with Amazon Bedrock access
-2. Enable model access for Claude Sonnet 4.5, Claude Haiku 4.5, or Claude Opus 4.5
+2. Enable model access for Claude Sonnet 4.6
 3. Configure AWS credentials (AWS CLI, environment variables, or IAM role)
 
 ### Run the Notebook:
