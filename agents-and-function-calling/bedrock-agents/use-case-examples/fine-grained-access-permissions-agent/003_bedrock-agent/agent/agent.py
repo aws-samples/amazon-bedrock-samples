@@ -14,6 +14,13 @@ logger.addHandler(handler)
 
 verified_permissions_client = boto3.client("verifiedpermissions")
 
+# Role names match the Cognito user pool groups (002_cognito) and the AVP Role
+# entities used in the policies (001_avp). Order sets precedence when a user is in
+# more than one group.
+ROLE_ADMIN = "ClaimsAdministrator"
+ROLE_ADJUSTER = "ClaimsAdjuster"
+ROLE_GROUPS = (ROLE_ADMIN, ROLE_ADJUSTER)
+
 # Server-side source of truth for claims, keyed by claim id.
 # Authorization attributes (owner, region) MUST come from this store, never from
 # the caller's token or request, otherwise the per-resource ownership check in the
@@ -77,15 +84,17 @@ def list_claims(event, user_info):
     logger.info(f"Processing claims for user_role: {user_role}, region: {user_region}")
 
     # Adjusters can only access claims in their assigned region
-    if user_role == 'ClaimsAdjuster':
+    if user_role == ROLE_ADJUSTER:
         logger.info("Filtering claims for adjuster role")
         filtered_claims = [claim for claim in dummy_claims if claim['region'] == user_region]
         logger.info(f"Filtered claims count: {len(filtered_claims)}")
         return [to_response(claim) for claim in filtered_claims]
-    else:
-        # Non-adjusters (assumed to be admins) can access all claims
+    elif user_role == ROLE_ADMIN:
         logger.info("Returning all claims for admin role")
         return [to_response(claim) for claim in dummy_claims]
+    else:
+        logger.warning("Access denied: unknown role")
+        return []
 
 def get_claim(event, user_info):
     # This function retrieves a claim by ID and applies role-based access control.
@@ -104,7 +113,7 @@ def get_claim(event, user_info):
     user_region = user_info.get('region')
     logger.info(f"Checking access for user_role: {user_role}, region: {user_region}")
 
-    if user_role == 'ClaimsAdjuster':
+    if user_role == ROLE_ADJUSTER:
         # Adjusters can only access claims in their assigned region
         if dummy_claim['region'] == user_region:
             logger.info("Access granted: Claim region matches adjuster region")
@@ -112,10 +121,12 @@ def get_claim(event, user_info):
         else:
             logger.warning("Access denied: Claim region does not match adjuster region")
             return None
-    else:
-        # Non-adjusters (assumed to be admins) can access all claims
+    elif user_role == ROLE_ADMIN:
         logger.info("Access granted: Admin role")
         return to_response(dummy_claim)
+    else:
+        logger.warning("Access denied: unknown role")
+        return None
 
 
 def update_claim(event, user_info):
@@ -254,11 +265,24 @@ def verifyJWT_getUserInfo(token):
     # Log the verified user information
     logger.info(f"verified_user: {verified_user}")
     
+    # Derive the role from Cognito group membership, which only administrators can
+    # change. Do not trust custom:role for authorization.
+    groups = verified_user.get("cognito:groups") or []
+    role = next((group for group in ROLE_GROUPS if group in groups), None)
+    if role is None:
+        logger.warning("User is not a member of a claims role group")
+        return {}
+
+    region = verified_user.get("custom:region")
+    if role == ROLE_ADJUSTER and not region:
+        logger.warning("Adjuster has no assigned region")
+        return {}
+
     # Extract relevant user information from the verified JWT
     user_info = {
         "username": verified_user.get("cognito:username"),
-        "region": verified_user.get("custom:region"),
-        "role": verified_user.get("custom:role")
+        "region": region,
+        "role": role
     }
 
     # Log the extracted user information
