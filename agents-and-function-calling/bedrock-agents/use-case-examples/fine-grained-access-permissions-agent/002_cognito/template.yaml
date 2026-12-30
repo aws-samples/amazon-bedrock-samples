@@ -64,10 +64,12 @@ Resources:
         - custom:region
         - custom:role
         - preferred_username        
+      # custom:role and custom:region drive authorization, so end users must not be
+      # able to change them through this app client. Only administrators can set them
+      # (AdminUpdateUserAttributes). Keep this list explicit: if WriteAttributes is
+      # omitted, Cognito lets users write every mutable attribute.
       WriteAttributes:
-        - custom:region
-        - custom:role
-        - preferred_username        
+        - preferred_username
       ExplicitAuthFlows:
         - ALLOW_REFRESH_TOKEN_AUTH
         - ALLOW_USER_PASSWORD_AUTH
